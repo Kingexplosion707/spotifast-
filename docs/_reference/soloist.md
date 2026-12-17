@@ -205,7 +205,8 @@ when it ends, as local playback does. With Shuffle Play, Spotifast turns
 shuffle on first. With Autoplay off, or a song resumed partway through, the
 play keeps the Spotify playback request, and the song stops at its end.
 
-Lyrics also keep their existing sources. Spotify's own lyrics are tried when
+Lyrics also keep their existing sources. Words timed one by one are looked for
+first and need no Spotify session. Spotify's own lyrics are tried when
 the separate librespot session is signed in, even while Soloist plays. Soloist
 does not supply lyrics through its API or replace that session's login. Without
 it, cached Spotify lyrics remain usable and LRCLIB provides the fallback.

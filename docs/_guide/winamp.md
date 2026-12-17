@@ -57,7 +57,13 @@ right corner to make it taller, and the window grows with it. It stays as wide
 as the player. It moves with the
 player, and the skin's double size applies to it.
 
-The button beside its close button, a double click on the picture, or **F**
+Lyrics open the same way, with **L** or **Lyrics** in the player's menu: a
+panel in the same frame, under the playlist, that follows the song over its
+blurred cover. Choose a line to jump to it, and drag the bottom right corner to
+make the panel taller. A Windows Media Player skin has its own shape, so there
+the lyrics are a small window of their own.
+
+The button beside MilkDrop's close button, a double click on the picture, or **F**
 takes MilkDrop to full screen. A Windows Media Player skin's visualisation area
 does the same with a double click, or the button that shows when you point at
 it. Full screen is the lyrics view, with MilkDrop behind the words in place of

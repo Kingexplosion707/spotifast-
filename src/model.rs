@@ -1510,6 +1510,8 @@ pub enum Action {
     ToggleWinampShade,
     /// Open or close the MilkDrop window.
     ToggleWinampMilkdrop,
+    /// Opens or closes the lyrics panel of the mini player.
+    ToggleWinampLyrics,
     /// Move the MilkDrop picture in the skinned window on or back a preset.
     MilkdropEffect(i32),
     /// Take the skinned MilkDrop window to full screen, in the plain window.
@@ -1522,6 +1524,8 @@ pub enum Action {
     ToggleLyricsMilkdrop,
     /// The size of the picture in the skinned MilkDrop window, in points.
     SetMilkdropPanel(u32),
+    /// How tall the mini player's lyrics panel is, in skin pixels.
+    SetWinampLyricsHeight(u32),
     /// How long each MilkDrop preset plays, in seconds.
     SetMilkdropSeconds(u32),
     SetMilkdropScale(u32),

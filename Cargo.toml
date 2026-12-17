@@ -24,6 +24,9 @@ thiserror = "2"
 clap = { version = "4.5", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Reads the TTML word-timed lyrics come in (src/words.rs). Already compiled
+# for the SVG icons through usvg, so this adds no code to the build.
+roxmltree = "0.21"
 log = "0.4"
 # Watches the skins folder, so a rewritten skin is read again. Already in the
 # tree through fastframe-theme, which watches the themes folder the same way.

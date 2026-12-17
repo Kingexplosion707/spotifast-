@@ -55,6 +55,15 @@ Spotifast connects only to the services below.
   service, which answers with the account's feed of new releases; when it
   cannot, the Web API is asked for the followed artists and their latest
   albums. The shelf is saved in the same Home cache.
+- **Word-timed lyrics.** While lyrics are on screen, Spotifast sends the
+  song's artist and title to [lrc.red](https://lrc.red), and if it isn't there
+  to Apple's public catalogue search (itunes.apple.com) and then its track
+  number to lyrics.rmmreviv.al. A local file with lyrics of its own sends
+  nothing. Answers are kept for a month.
+- **Google Translate.** Lyrics that are not in English are sent, as bare lines
+  of text, to translate.googleapis.com to show their English. The song, your
+  account and your settings are not part of the request, though Google sees
+  your IP address as any site does.
 - **LRCLIB.** When the lyrics panel is open and neither Spotify nor, for a
   local file, the file itself has lyrics for the song, Spotifast sends its
   artist, title, album and length to [lrclib.net](https://lrclib.net).

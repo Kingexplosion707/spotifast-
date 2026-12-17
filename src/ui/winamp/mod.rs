@@ -29,6 +29,7 @@ use crate::winamp::{MAX_SCALE, WinampState};
 use super::widgets::{SliderEvent, wheel_notches};
 
 mod equalizer;
+mod lyrics;
 #[cfg(feature = "milkdrop")]
 mod milkdrop;
 mod pixel_text;
@@ -37,7 +38,7 @@ mod wmp;
 
 pub use pixel_text::PixelText;
 
-/// The MilkDrop panel's height in skin pixels. It is as wide as the player:
+/// The height of the MilkDrop and lyrics panels in skin pixels. It is as wide as the player:
 /// the window has no background of its own to fill beside a wider panel.
 pub(crate) fn clamped_panel(height: u32) -> u32 {
     height.clamp(generic::MIN_HEIGHT, MILKDROP_PANEL_MAX)
@@ -53,7 +54,7 @@ fn docked_milkdrop(settings: &crate::settings::Settings) -> Option<u32> {
 }
 
 /// The stack's height in skin pixels: the main window, and the equalizer,
-/// the playlist and MilkDrop under it, whichever are open.
+/// the playlist, the lyrics and MilkDrop under it, whichever are open.
 fn stack_height(settings: &crate::settings::Settings) -> u32 {
     let mut height = if settings.winamp_shaded {
         layout::SHADE_HEIGHT
@@ -75,6 +76,9 @@ fn stack_height(settings: &crate::settings::Settings) -> u32 {
                 .playlist_height
                 .clamp(layout::PLAYLIST_MIN_HEIGHT, layout::PLAYLIST_MAX_HEIGHT)
         };
+    }
+    if settings.winamp_lyrics_open {
+        height += clamped_panel(settings.winamp_lyrics_height);
     }
     if let Some(panel) = docked_milkdrop(settings) {
         height += panel;
@@ -529,6 +533,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 .clamp(layout::PLAYLIST_MIN_HEIGHT, layout::PLAYLIST_MAX_HEIGHT)
         };
     }
+    if app.settings.winamp_lyrics_open {
+        let mut below = View {
+            ui: view.ui,
+            origin: origin + vec2(0.0, below_y as f32 * unit),
+            unit,
+            skin: &skin,
+            textures: &textures,
+            mask: None,
+        };
+        lyrics::show(app, &mut below, now.as_ref(), focused);
+        below_y += clamped_panel(app.settings.winamp_lyrics_height);
+    }
     #[cfg(feature = "milkdrop")]
     if app.milkdrop_framed() {
         let mut below = View {
@@ -886,6 +902,14 @@ fn options_menu(app: &mut App, ui: &mut Ui, unit: f32) {
         {
             app.actions.push(Action::SetWinampTaskbar(visible));
         }
+    }
+    let mut lyrics = app.settings.winamp_lyrics_open;
+    if ui
+        .checkbox(&mut lyrics, gettext(locale, "Lyrics").as_ref())
+        .on_hover_text("L")
+        .clicked()
+    {
+        app.actions.push(Action::ToggleWinampLyrics);
     }
     let mut milkdrop = app.settings.milkdrop_open;
     if ui
@@ -1957,6 +1981,23 @@ mod tests {
         assert_eq!(
             window_size(&settings, 2.0),
             window_size(&settings, 1.0) * 2.0
+        );
+    }
+
+    #[test]
+    fn the_lyrics_panel_stacks_under_the_rest_and_grows_the_window() {
+        let mut settings = crate::settings::Settings {
+            playlist_open: true,
+            ..Default::default()
+        };
+        let without = window_size(&settings, 1.0);
+        settings.winamp_lyrics_open = true;
+        settings.winamp_lyrics_height = 180;
+        assert_eq!(window_size(&settings, 1.0), without + vec2(0.0, 180.0));
+        settings.winamp_lyrics_height = 0;
+        assert_eq!(
+            window_size(&settings, 1.0),
+            without + vec2(0.0, generic::MIN_HEIGHT as f32)
         );
     }
 

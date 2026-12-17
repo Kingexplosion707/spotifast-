@@ -431,6 +431,8 @@ main fields are:
 | `milkdrop_screen_hz` | `0` | Last refresh rate reported by MilkDrop's window |
 | `milkdrop_fullscreen` | `false` | The MilkDrop window fills the screen |
 | `milkdrop_panel_height` | `232` | The MilkDrop panel's height in the mini player, in skin pixels |
+| `winamp_lyrics_open` | `false` | The lyrics panel is open in the mini player |
+| `winamp_lyrics_height` | `200` | The lyrics panel's height in the mini player, in skin pixels |
 | `lyrics_milkdrop` | `false` | MilkDrop rather than the cover's art behind full screen lyrics |
 | `milkdrop_size` | `640, 480` | The MilkDrop window's size in points |
 | `keep_playing_in_background` | `true` | Close to tray |
@@ -490,7 +492,7 @@ and `--demo-show` adds surfaces on top of it: a comma separated list of
 `collection-loading`, `shuffle-selected`, `shuffle-started`, `library-list`,
 `library-list-narrow`, `library-list-wide`, `library-grid`, `library-grid-narrow`,
 `library-grid-wide`, `eq-user-presets`, `start-in-tray`, `rtl`, `player-bar-spectrum`, `player-bar-waveform`,
-`lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `signed-out`, `connecting`,
+`lyrics-fullscreen-view`, `lyrics-fullscreen-instrumental`, `lyrics-words`, `winamp-lyrics`, `signed-out`, `connecting`,
 `waiting-for-browser`, `sign-in-returning`, `sign-in-malformed`, `sign-in-shared-retired`,
 `sign-in-unknown-client`, `sign-in-not-allowed`, `shared-grant`, and `own-app`. The Library variants show the list or cover grid with
 a normal, narrow, or wide sidebar and collapsed artwork for matching captures.
@@ -521,7 +523,9 @@ explicit `--demo-data` directory, its `config/settings.json` and
 `player-bar-spectrum` and `player-bar-waveform` play a fixed, music-like
 sound on this computer with that player bar visualizer on.
 `lyrics-fullscreen-view` and `lyrics-fullscreen-instrumental` draw full-screen
-lyrics, with words or without, at the window's own size.
+lyrics, with words or without, at the window's own size. `lyrics-words`, after
+them, times the sample word by word, and `winamp-lyrics` opens the mini
+player's lyrics panel.
 `eq-user-presets` saves a sample equalizer preset and puts it in use.
 `start-in-tray` shows **Start with your computer** set to **In the tray**;
 demo mode never reads or changes the real login entry.

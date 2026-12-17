@@ -847,7 +847,18 @@ use your own Client ID, authorize it again in Settings as well.
 Choose the microphone button in the player bar, or press **L**, to open lyrics.
 A local file from a playlist shows the words in a `.lrc` file of the same name
 beside it, or in its own tags, and the cover in its tags; otherwise lyrics come
-from LRCLIB by its artist, title, album and length.
+from lrc.red or LRCLIB by its artist, title, album and length.
+
+Many songs have every word timed. Each word then fills as it is sung, and
+rises and grows a little; a note held for a second or longer swells letter by
+letter. Background vocals are smaller, under the line they answer, the second
+voice of a duet is on the right, and three dots count down while the band
+plays on. A line in another language has its English under it. Songs without
+timed words light up a line at a time.
+
+In the mini player, **L** or **Lyrics** in its menu opens a lyrics panel under
+the player. See [the mini player](/winamp/).
+
 Synced lyrics follow the playing line automatically. Scroll to pause following,
 choose **Follow** to resume it, or choose a line to jump to that part of the song.
 Scrolling to the end of synced lyrics removes the empty room once the lines

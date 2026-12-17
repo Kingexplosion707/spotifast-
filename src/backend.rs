@@ -4961,34 +4961,60 @@ impl Worker {
         let cache_dir = self.dirs.lyrics_cache_dir();
         let engine = self.engine.clone();
         tokio::spawn(async move {
-            // A local file's own words go first, then Spotify's: they
-            // follow the recording exactly. Everything else, a signed-out
+            let send = |result| {
+                let _ = events.send(Event::Lyrics {
+                    uri: request.uri.clone(),
+                    result,
+                });
+                waker.wake();
+            };
+            // A local file's own words go first. Then a source that times
+            // every word, if it answers soon; then Spotify's, which follow
+            // the recording line by line. Everything else, a signed-out
             // session included, falls back to LRCLIB.
-            let own = match request.local_file {
+            let own = match request.local_file.clone() {
                 Some(file) => tokio::task::spawn_blocking(move || crate::local_tags::lyrics(&file))
                     .await
                     .ok()
                     .flatten(),
                 None => None,
             };
-            let exact = match own {
-                Some(found) => Some(found),
-                None => spotify_lyrics(engine, &request.uri, &cache_dir).await,
+            if let Some(found) = own {
+                send(Ok(Some(found)));
+                return;
+            }
+            let mut words = {
+                let (http, cache_dir) = (http.clone(), cache_dir.clone());
+                let query = request.query.clone();
+                tokio::spawn(
+                    async move { crate::words::fetch(&http.ok()?, &cache_dir, &query).await },
+                )
             };
-            let result = match exact {
-                Some(found) => Ok(Some(found)),
-                None => match http {
-                    Ok(http) => crate::lyrics::fetch(&http, &cache_dir, &request.query)
-                        .await
-                        .map_err(|error| format!("{error:#}")),
-                    Err(error) => Err(error),
-                },
+            let mut timed = tokio::time::timeout(TIMED_WORDS_WAIT, &mut words).await;
+            if !matches!(timed, Ok(Ok(Some(_)))) {
+                let late = timed.is_err();
+                let result = match spotify_lyrics(engine, &request.uri, &cache_dir).await {
+                    Some(found) => Ok(Some(found)),
+                    None => match &http {
+                        Ok(http) => crate::lyrics::fetch(http, &cache_dir, &request.query)
+                            .await
+                            .map_err(|error| format!("{error:#}")),
+                        Err(error) => Err(error.clone()),
+                    },
+                };
+                send(result);
+                // Timed words that took their time replace the lines.
+                if late {
+                    timed = Ok(words.await);
+                }
+            }
+            let (Ok(Ok(Some(mut found))), Ok(http)) = (timed, http) else {
+                return;
             };
-            let _ = events.send(Event::Lyrics {
-                uri: request.uri,
-                result,
-            });
-            waker.wake();
+            send(Ok(Some(found.clone())));
+            if crate::words::translate(&http, &cache_dir, &request.query, &mut found).await {
+                send(Ok(Some(found)));
+            }
         });
     }
 
@@ -6634,6 +6660,10 @@ fn settle<T>(result: Result<T, session_reads::Failure>) -> Option<ApiResult<T>> 
         }
     }
 }
+
+/// How long lyrics wait for the source that times every word before showing
+/// the ones timed by the line.
+const TIMED_WORDS_WAIT: Duration = Duration::from_millis(2500);
 
 /// Spotify's transcription of the track, when the local session can ask for
 /// one. Answers are cached like LRCLIB's, "none" included; `None` falls

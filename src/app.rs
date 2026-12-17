@@ -3770,7 +3770,7 @@ impl App {
                         }
                         if matches!(self.lyrics, Loadable::Loaded(None) | Loadable::Failed(_)) {
                             self.lyrics = Loadable::NotLoaded;
-                            if self.show_lyrics_panel || self.lyrics_fullscreen.is_some() {
+                            if self.lyrics_in_view() {
                                 self.request_lyrics();
                             }
                         }
@@ -4689,7 +4689,7 @@ impl App {
         {
             self.refresh_queue(true);
         }
-        if self.show_lyrics_panel || self.lyrics_fullscreen.is_some() {
+        if self.lyrics_in_view() {
             // Fullscreen shows lyrics without the panel flag when the
             // queue column is open; a track change must refresh them.
             self.request_lyrics();
@@ -4755,6 +4755,14 @@ impl App {
         self.lyrics_retry_at = None;
         self.lyrics = Loadable::NotLoaded;
         self.request_lyrics();
+    }
+
+    /// Whether lyrics show anywhere: the panel, full screen or the mini
+    /// player's own panel.
+    fn lyrics_in_view(&self) -> bool {
+        self.show_lyrics_panel
+            || self.lyrics_fullscreen.is_some()
+            || (self.settings.winamp_window && self.settings.winamp_lyrics_open)
     }
 
     /// Asks for the playing track's lyrics unless they are here or on the
@@ -14167,6 +14175,10 @@ impl App {
                     self.refresh_queue(true);
                 }
             }
+            // The mini player has a panel of its own for the same key.
+            Action::ToggleLyricsPanel if self.settings.winamp_window => {
+                self.actions.push(Action::ToggleWinampLyrics);
+            }
             Action::ToggleLyricsPanel => {
                 self.leave_lyrics_fullscreen(ctx);
                 self.show_lyrics_panel = !self.show_lyrics_panel;
@@ -14851,6 +14863,13 @@ impl App {
                     self.fetch_presets_if_none(ctx);
                 }
             }
+            Action::ToggleWinampLyrics => {
+                self.settings.winamp_lyrics_open = !self.settings.winamp_lyrics_open;
+                self.settings_dirty = true;
+                if self.settings.winamp_lyrics_open {
+                    self.request_lyrics();
+                }
+            }
             Action::MilkdropEffect(by) => {
                 #[cfg(feature = "milkdrop")]
                 if let Some(stream) = &self.milkdrop_pane {
@@ -14896,6 +14915,10 @@ impl App {
                     self.settings.lyrics_milkdrop = self.milkdrop_backdrop;
                     self.mark_settings_dirty();
                 }
+            }
+            Action::SetWinampLyricsHeight(height) => {
+                self.settings.winamp_lyrics_height = height;
+                self.mark_settings_dirty();
             }
             Action::SetMilkdropPanel(height) => {
                 self.settings.milkdrop_panel_height = height;
@@ -17381,6 +17404,7 @@ mod tests {
                     .map(|i| crate::lyrics::Line {
                         at_ms: Some(i * 5000),
                         text: format!("Autoscroll lyric line {i}"),
+                        ..Default::default()
                     })
                     .collect(),
                 synced: true,

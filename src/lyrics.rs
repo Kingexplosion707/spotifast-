@@ -49,6 +49,46 @@ pub struct Line {
     /// When the line starts; `None` in lyrics that carry no timing.
     pub at_ms: Option<u32>,
     pub text: String,
+    /// When each word of `text` is sung, in order, where that is known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<Word>,
+    /// The background vocals under the line, timed like `words`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backing: Option<Backing>,
+    /// Sung by the second voice of a duet, and set on the right.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub second_voice: bool,
+    /// What the line says in English, when it is in another language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub english: Option<String>,
+}
+
+impl Line {
+    /// When the line has been sung, its background vocals included. Only
+    /// lines with timed words say.
+    pub fn ends_ms(&self) -> Option<u32> {
+        let backing = self.backing.iter().flat_map(|backing| &backing.words);
+        self.words
+            .iter()
+            .chain(backing)
+            .map(|word| word.end_ms)
+            .max()
+    }
+}
+
+/// A word, or a syllable of one: the next word in a line's text may follow
+/// without a space.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Word {
+    pub start_ms: u32,
+    pub end_ms: u32,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Backing {
+    pub text: String,
+    pub words: Vec<Word>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +101,11 @@ pub struct Lyrics {
 }
 
 impl Lyrics {
+    /// Whether the words themselves are timed, not only the lines.
+    pub fn has_words(&self) -> bool {
+        self.synced && self.lines.iter().any(|line| !line.words.is_empty())
+    }
+
     /// The line being sung at `position_ms`, or `None` before the first one
     /// starts and for lyrics without timing.
     pub fn active_line(&self, position_ms: u32) -> Option<usize> {
@@ -99,6 +144,7 @@ pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
             Some(Line {
                 at_ms,
                 text: text.to_string(),
+                ..Line::default()
             })
         })
         .collect();
@@ -369,6 +415,7 @@ impl Record {
                 .map(|line| Line {
                     at_ms: None,
                     text: line.trim_end().to_string(),
+                    ..Line::default()
                 })
                 .collect(),
             synced: false,
@@ -666,6 +713,7 @@ pub fn from_text(text: &str) -> Option<Lyrics> {
             .map(|line| Line {
                 at_ms: None,
                 text: line.trim_end().to_string(),
+                ..Line::default()
             })
             .collect(),
         synced: false,
@@ -695,6 +743,7 @@ pub fn parse_lrc(text: &str) -> Vec<Line> {
             lines.push(Line {
                 at_ms: Some(at_ms),
                 text: body.to_string(),
+                ..Line::default()
             });
         }
     }
@@ -732,7 +781,7 @@ struct Cached {
     found: Option<Lyrics>,
 }
 
-fn cache_key(query: &Query) -> String {
+pub(crate) fn cache_key(query: &Query) -> String {
     let digest = Sha1::digest(
         format!(
             "{}|{}|{}|{}",
@@ -743,7 +792,7 @@ fn cache_key(query: &Query) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
+pub(crate) fn read_cache(path: &PathBuf) -> Option<Option<Lyrics>> {
     let modified = std::fs::metadata(path).ok()?.modified().ok()?;
     if modified.elapsed().unwrap_or(CACHE_LIFETIME) >= CACHE_LIFETIME {
         return None;
@@ -758,7 +807,7 @@ fn read_cache_contents(path: &Path) -> Option<Option<Lyrics>> {
         .map(|cached| cached.found)
 }
 
-fn write_cache(path: &Path, found: &Option<Lyrics>) {
+pub(crate) fn write_cache(path: &Path, found: &Option<Lyrics>) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }

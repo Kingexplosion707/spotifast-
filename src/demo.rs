@@ -877,11 +877,56 @@ fn sample_lyrics() -> crate::lyrics::Lyrics {
             .map(|(at_ms, text)| crate::lyrics::Line {
                 at_ms: Some(*at_ms),
                 text: (*text).to_string(),
+                ..Default::default()
             })
             .collect(),
         synced: true,
         instrumental: false,
     }
+}
+
+/// The same words timed one by one, with all that can come with them:
+/// background vocals, a second voice, a held note and a line in Spanish.
+#[cfg(any(test, feature = "demo"))]
+fn sample_timed_lyrics() -> crate::lyrics::Lyrics {
+    use crate::lyrics::{Backing, Word};
+    // Each word takes time by its length, within `from..until`.
+    let timed = |text: &str, from: u32, until: u32| -> Vec<Word> {
+        let letters = text.chars().filter(|c| !c.is_whitespace()).count() as u32;
+        let step = (until - from) / letters.max(1);
+        let mut at = from;
+        text.split_whitespace()
+            .map(|word| {
+                let start_ms = at;
+                at += step * word.chars().count() as u32;
+                Word {
+                    start_ms,
+                    end_ms: at,
+                    text: word.to_owned(),
+                }
+            })
+            .collect()
+    };
+    let mut lyrics = sample_lyrics();
+    for (index, line) in lyrics.lines.iter_mut().enumerate() {
+        let at = line.at_ms.unwrap_or_default();
+        if index == 5 {
+            line.english = Some(std::mem::replace(
+                &mut line.text,
+                "Y un mapa que solo muestra la vuelta".to_owned(),
+            ));
+        }
+        line.words = timed(&line.text, at, at + 5_200);
+        line.second_voice = index % 6 == 3;
+        if index % 3 == 1 {
+            let text = "(all night long)".to_owned();
+            line.backing = Some(Backing {
+                words: timed(&text, at + 4_200, at + 6_200),
+                text,
+            });
+        }
+    }
+    lyrics
 }
 
 /// Invented friends for `--demo-show friends`: one listening now, long
@@ -1945,6 +1990,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     app.actions.push(Action::SetLyricsFullscreen(true));
                 }
             }
+            // Words that light up one by one, wherever lyrics already show
+            // and in the mini player's panel. Give it after the others.
+            "lyrics-words" => {
+                app.lyrics_uri = app.now_playing().map(|now| now.uri);
+                app.lyrics = Loadable::Loaded(Some(sample_timed_lyrics()));
+                app.lyrics_following = true;
+            }
+            "winamp-lyrics" => app.settings.winamp_lyrics_open = true,
             // Full-screen lyrics drawn in the window as it is, for shots at
             // a chosen size, which a real full screen would override.
             "lyrics-fullscreen-view" | "lyrics-fullscreen-instrumental" => {

@@ -7,9 +7,11 @@ use crate::i18n::{gettext, pgettext};
 use crate::model::{Action, Loadable};
 use crate::theme::{self, Icon};
 
-use super::widgets;
+use super::{karaoke, widgets};
 
 const LINE_SIZE: f32 = 19.0;
+/// The size of words that light up one by one.
+const WORD_SIZE: f32 = 24.0;
 const LINE_GAP: f32 = 10.0;
 /// The gap between lines in full screen, wider than the panel's.
 const FULLSCREEN_LINE_GAP: f32 = 27.0;
@@ -293,6 +295,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
     };
 
     let active = lyrics.active_line(now.position_ms);
+    if lyrics.has_words() {
+        karaoke::animate(ui.ctx(), now.playing);
+    }
     let follow = app.lyrics_following && app.lyrics_line_shown != Some(active);
     // The line being sung is bold and in the accent colour; every other
     // line is quiet, regular text, the same before and after it has been
@@ -319,8 +324,37 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
             let mut sung_center = None;
             let mut sung_height = 0.0;
             let mut last_bottom = 0.0;
+            // Words timed one by one are lit as they are sung.
+            let look = lyrics.has_words().then(|| {
+                karaoke::Look::new(&lyrics, WORD_SIZE, palette.text, ui.available_width())
+            });
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
+                if let Some(look) = &look {
+                    karaoke::dots(ui, &lyrics, index, look, now.position_ms);
+                    let id = egui::Id::unique("sung-line").with((&now.uri, index));
+                    let away = active.map_or(index, |active| active.abs_diff(index));
+                    let response = karaoke::line(ui, id, line, look, now.position_ms, away);
+                    crate::autoscroll::row(ui, &response);
+                    let rect = response.rect;
+                    if is_active {
+                        sung_center = Some(rect.center().y);
+                        sung_height = rect.height();
+                        if follow {
+                            let glide = crate::motion::scroll(ui.ctx(), 0.45);
+                            show_sung_line(ui, rect, Some(glide));
+                        }
+                    }
+                    last_bottom = rect.bottom();
+                    if response.clicked()
+                        && let Some(at_ms) = line.at_ms
+                    {
+                        app.actions.push(Action::Seek(at_ms));
+                        app.lyrics_following = true;
+                    }
+                    ui.add_space(LINE_GAP);
+                    continue;
+                }
                 let lit = ui.ctx().animate_bool_with_time(
                     egui::Id::unique("lyric-line").with(index),
                     is_active,
@@ -861,7 +895,7 @@ fn shaded_image(
     egui::Shape::mesh(mesh)
 }
 
-fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
+pub(super) fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
     let ratio = (view.x / view.y.max(1.0)) / (image.x / image.y.max(1.0));
     let size = if ratio > 1.0 {
         vec2(1.0, 1.0 / ratio)
@@ -1005,6 +1039,9 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
     };
 
     let active = lyrics.active_line(now.position_ms);
+    if lyrics.has_words() {
+        karaoke::animate(ui.ctx(), now.playing);
+    }
     // A Follow click resets the remembered line after drawing. Other frames
     // record the shown line before any line-click action restores following.
     if !app
@@ -1063,8 +1100,47 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
             let mut sung_center = None;
             let mut sung_height = 0.0;
             let mut last_bottom = 0.0;
+            // The second voice sits at the right, where the scroll bar shows.
+            if lyrics.has_words() {
+                ui.set_max_width(ui.available_width() - 24.0);
+            }
+            let look = lyrics
+                .has_words()
+                .then(|| karaoke::Look::new(&lyrics, size, Color32::WHITE, ui.available_width()));
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
+                if let Some(look) = &look {
+                    karaoke::dots(ui, &lyrics, index, look, now.position_ms);
+                    let id = egui::Id::unique("sung-line").with(("fullscreen", &now.uri, index));
+                    let away = active.map_or(index, |active| active.abs_diff(index));
+                    let edge = ((ui.cursor().top() + size - viewport.top())
+                        .min(viewport.bottom() - ui.cursor().top())
+                        / (size * 2.0))
+                        .clamp(0.0, 1.0);
+                    let response = ui
+                        .scope(|ui| {
+                            ui.multiply_opacity(edge * edge * (3.0 - 2.0 * edge));
+                            karaoke::line(ui, id, line, look, now.position_ms, away)
+                        })
+                        .inner;
+                    let rect = response.rect;
+                    if is_active {
+                        sung_center = Some(rect.center().y);
+                        sung_height = rect.height();
+                        if follow {
+                            show_sung_line(ui, rect, Some(animation));
+                        }
+                    }
+                    last_bottom = rect.bottom();
+                    if response.clicked()
+                        && let Some(at_ms) = line.at_ms
+                    {
+                        app.actions.push(Action::Seek(at_ms));
+                        app.actions.push(Action::FollowLyrics);
+                    }
+                    ui.add_space(FULLSCREEN_LINE_GAP);
+                    continue;
+                }
                 let lit = ui.ctx().animate_bool_with_time(
                     egui::Id::unique("lyric-line").with(("fullscreen", &now.uri, index)),
                     is_active,

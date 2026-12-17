@@ -93,6 +93,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         );
     }
     app.winamp.runtime = Some(runtime);
+    super::lyrics::window(app, &ctx);
 }
 
 fn draw_view(app: &mut App, runtime: &mut Runtime, ui: &mut Ui, key: u32, primary: bool) {

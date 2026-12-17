@@ -289,10 +289,16 @@ song whose audio does not arrive is skipped as before.
   prefixes refresh through the existing Web API grant, one page at a time,
   while the saved rows remain visible. Manual refresh starts immediately.
   Like and Unlike are kept over lagging reads until Spotify confirms them.
-- Spotifast has no telemetry, analytics, or hosted service. When the lyrics
-  panel is open and neither Spotify nor a local file has lyrics, it sends
-  the track's artist, title, album, and length to
-  [lrclib.net](https://lrclib.net). It also checks
+- Spotifast has no telemetry, analytics, or hosted service. While lyrics are
+  on screen and a local file has none of its own, it looks for words timed one
+  by one: it sends the track's artist and title to
+  [lrc.red](https://lrc.red) and, if the song isn't there, to Apple's public
+  catalogue search at itunes.apple.com, whose track number it then sends to
+  lyrics.rmmreviv.al. When none of them answers within 2.5 seconds or has the
+  song, Spotify's lyrics are used. Lines that are not in English are sent to
+  Google Translate (translate.googleapis.com), without saying which song they
+  are from. When Spotify has no lyrics either, the track's artist, title,
+  album, and length go to [lrclib.net](https://lrclib.net). It also checks
   api.github.com once a day for updates. You can turn off automatic checks in
   Settings, or request one there at any time. On macOS, **Check for Updates**
   is also in the application menu. On a connection the system reports as

@@ -452,6 +452,10 @@ pub struct Settings {
     pub milkdrop_fullscreen: bool,
     /// The MilkDrop panel's height in the mini player, in skin pixels.
     pub milkdrop_panel_height: u32,
+    /// The lyrics panel is open in the mini player.
+    pub winamp_lyrics_open: bool,
+    /// The lyrics panel's height in the mini player, in skin pixels.
+    pub winamp_lyrics_height: u32,
     /// MilkDrop rather than the cover's art behind full screen lyrics.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lyrics_milkdrop: bool,
@@ -586,6 +590,8 @@ impl Default for Settings {
             milkdrop_scale: 1,
             milkdrop_fullscreen: false,
             milkdrop_panel_height: 232,
+            winamp_lyrics_open: false,
+            winamp_lyrics_height: 200,
             lyrics_milkdrop: false,
             milkdrop_size: crate::milkdrop::DEFAULT_SIZE,
             proxy_mode: ProxyMode::System,
